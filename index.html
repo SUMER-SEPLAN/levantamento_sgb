@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Levantamento Territorial e Minerário — SGB | SUMER / SEPLAN-PI</title>
+    <link rel="icon" type="image/png" href="icones/flavicon.png">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- MapLibre GL JS 4.x -->
+    <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+    <!-- Chart.js 4.x -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <link rel="stylesheet" href="css/style.css?v=20261202_2">
+</head>
+<body>
+
+    <!-- ============================================================
+         BARRA SUPERIOR INSTITUCIONAL (Padrão mapa_web_energia — SUMER / SEPLAN)
+         ============================================================ -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <a href="https://sumer-seplan.github.io/todos_mapas/" class="seplan-apps-bar__site-button" title="Voltar ao portal de mapas">
+                <span class="button-text">Voltar</span>
+                <span class="button-icon">←</span>
+            </a>
+        </div>
+
+        <div class="topbar-center">
+            <span id="project-title">LEVANTAMENTO TERRITORIAL E MINERÁRIO — SGB</span>
+            <span class="project-subtitle">Borda Oriental da Bacia do Parnaíba · 47 Municípios (44 PI / 3 CE)</span>
+        </div>
+
+        <div class="topbar-right">
+            <div class="topbar-logos">
+                <img src="icones/logo-sumer-white.svg" alt="Logo SUMER" class="logo">
+                <img src="icones/logo-seplan-white.svg" alt="Logo SEPLAN" class="logo">
+            </div>
+        </div>
+    </header>
+
+    <!-- ============================================================
+         ÁREA PRINCIPAL DO MAPA (MapLibre GL JS)
+         ============================================================ -->
+    <main class="workspace">
+        <div id="map"></div>
+
+        <!-- Loader inicial -->
+        <div id="loader" class="loader-overlay">
+            <div class="loader-card">
+                <div class="loader-spinner"></div>
+                <div class="loader-text">Carregando camadas e indicadores SGB...</div>
+            </div>
+        </div>
+
+        <!-- ========================================================
+             PAINEL ESQUERDO MODERNO: CAMADAS | FILTROS | IA
+             ======================================================== -->
+        <aside id="layerPanel" class="modern-sidebar">
+            <button id="collapseLayerPanel" class="sidebar-collapse-btn" title="Recolher/Expandir painel">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+
+            <div class="modern-sidebar-inner">
+                <div class="panel-header">
+                    <div class="panel-title-row">
+                        <span class="panel-title">Explorador Espacial</span>
+                    </div>
+                    <div class="panel-subtitle">Borda Oriental · <strong id="lblFilteredCount">651</strong> processos ANM</div>
+                </div>
+
+                <!-- 2 Status Cards -->
+                <div class="status-cards-grid">
+                    <div class="status-card">
+                        <span class="status-dot dot-blue"></span>
+                        <span class="status-val" id="statTotalLayers">0</span>
+                        <span class="status-lbl">Camadas</span>
+                    </div>
+                    <div class="status-card">
+                        <span class="status-dot dot-green"></span>
+                        <span class="status-val" id="statActiveLayers">0</span>
+                        <span class="status-lbl">Ativas</span>
+                    </div>
+                </div>
+
+                <!-- 3 Tabs: Camadas | Filtros | IA -->
+                <div class="panel-tabs">
+                    <button class="panel-tab-btn active" data-tab="layers">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                        Camadas
+                    </button>
+                    <button class="panel-tab-btn" data-tab="filters">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                        Filtros <span id="filterBadge" class="filter-count-badge hidden">0</span>
+                    </button>
+                    <button class="panel-tab-btn tab-ai-btn" data-tab="ai">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.4L22 12l-7.6 2.6L12 22l-2.4-7.4L2 12l7.6-2.6z"/></svg>
+                        IA
+                    </button>
+                </div>
+
+                <!-- ABA 1: CAMADAS -->
+                <div id="tab-layers" class="tab-pane active">
+                    <div class="search-box">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" id="layerSearchInput" placeholder="Buscar camada (ex: ANM, UCs, PIB...)" autocomplete="off">
+                    </div>
+
+                    <div class="quick-actions-row">
+                        <button class="mini-pill-btn" id="btnPresetMineracao" title="Ativar visão de Mineração">Mineração</button>
+                        <button class="mini-pill-btn" id="btnPresetRestricoes" title="Ativar visão de Restrições">Restrições</button>
+                        <button class="mini-pill-btn" id="btnPresetInfra" title="Ativar visão de Infraestrutura">Infra</button>
+                        <button class="mini-pill-btn" id="btnClearLayers" title="Manter apenas base">Limpar</button>
+                    </div>
+
+                    <div id="layerGroupsContainer" class="layer-groups-scroll">
+                        <!-- Gerado dinamicamente via JS -->
+                    </div>
+                </div>
+
+                <!-- ABA 2: FILTROS INTERATIVOS -->
+                <div id="tab-filters" class="tab-pane">
+                    <div class="filters-scroll">
+                        <div class="filter-group">
+                            <label for="fltMunicipio">Município (47 abrangidos)</label>
+                            <select id="fltMunicipio">
+                                <option value="">Todos os municípios (44 PI + 3 CE)</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="fltPoligonal">Recorte Espacial SGB</label>
+                            <select id="fltPoligonal">
+                                <option value="">Todos (Dentro e Fora da Poligonal)</option>
+                                <option value="Sim">Apenas Dentro da Poligonal SGB</option>
+                                <option value="Não">Apenas Fora da Poligonal SGB</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-divider">Processos Minerários (ANM)</div>
+
+                        <div class="filter-group">
+                            <label for="fltAnmFase">Fase do Processo</label>
+                            <select id="fltAnmFase">
+                                <option value="">Todas as fases</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="fltAnmSubs">Substância Mineral (ANM)</label>
+                            <select id="fltAnmSubs">
+                                <option value="">Todas as substâncias</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="fltAnmCfem">Arrecadação CFEM</label>
+                            <select id="fltAnmCfem">
+                                <option value="">Todos os processos</option>
+                                <option value="Ambos">Apenas com arrecadação CFEM</option>
+                                <option value="Somente Processo">Sem arrecadação CFEM</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="fltAnmSobreposicao">Sobreposição Territorial / Ambiental</label>
+                            <select id="fltAnmSobreposicao">
+                                <option value="">Qualquer situação</option>
+                                <option value="ov_alguma_Sim">Com alguma sobreposição (561)</option>
+                                <option value="ov_alguma_Não">Livre de sobreposições (90)</option>
+                                <option value="ov_uc_Sim">Sobrepõe Unidade de Conservação</option>
+                                <option value="ov_za_Sim">Sobrepõe Zona de Amortecimento</option>
+                                <option value="ov_quilombola_Sim">Sobrepõe Território Quilombola</option>
+                                <option value="ov_assentamento_Sim">Sobrepõe Assentamento Rural</option>
+                                <option value="ov_app_Sim">Sobrepõe APP (CAR)</option>
+                                <option value="ov_sitio_Sim">Sobrepõe Sítio Arqueológico (IPHAN)</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-divider">Ocorrências Minerais &amp; Infraestrutura</div>
+
+                        <div class="filter-group">
+                            <label for="fltOcSubs">Substância — Ocorrências SGB</label>
+                            <select id="fltOcSubs">
+                                <option value="">Todas as ocorrências do PI (133)</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group filter-check-row">
+                            <label class="check-label" for="fltIntersecaoAnmOc">
+                                <input type="checkbox" id="fltIntersecaoAnmOc">
+                                <span>Exigir interseção mútua (ANM × Ocorrências SGB)</span>
+                            </label>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="fltRodEsfera">Rodovias — Esfera</label>
+                            <select id="fltRodEsfera">
+                                <option value="">Todas (Federal + Estadual)</option>
+                                <option value="Federal">Apenas Federal (DNIT)</option>
+                                <option value="Estadual">Apenas Estadual (DER-PI)</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label for="fltRodPav">Rodovias — Pavimentação</label>
+                            <select id="fltRodPav">
+                                <option value="">Todas as superfícies</option>
+                                <option value="Pavimentada">Pavimentada</option>
+                                <option value="Não Pavimentada (Implantada)">Não Pavimentada (Implantada)</option>
+                                <option value="Não Pavimentada (Leito Natural)">Não Pavimentada (Leito Natural)</option>
+                            </select>
+                        </div>
+
+                        <button id="btnResetFilters" class="btn-reset-filters">Limpar todos os filtros</button>
+                    </div>
+                </div>
+
+                <!-- ABA 3: ASSISTENTE DE IA COM FILTROS -->
+                <div id="tab-ai" class="tab-pane">
+                    <div class="ai-panel-scroll">
+                        <div class="ai-intro-box">
+                            Pergunte em linguagem natural: a IA responde com base nos dados reais do levantamento e <strong>filtra automaticamente o mapa e o dashboard</strong>.
+                        </div>
+
+                        <div class="ai-examples">
+                            <button class="ai-chip" data-prompt="Me dê os poços SIAGAS que têm quilombos a até 10 km">Poços ≤10 km de Quilombos</button>
+                            <button class="ai-chip" data-prompt="Mostre os processos ANM que sobrepõem sítios arqueológicos">ANM × Sítios Arqueológicos</button>
+                            <button class="ai-chip" data-prompt="Qual a subestação mais próxima das ocorrências de cobre?">Subestação + próxima (Cobre)</button>
+                            <button class="ai-chip" data-prompt="Quais os principais usos da água dos poços SIAGAS em Picos?">Usos da água em Picos</button>
+                        </div>
+
+                        <div class="ai-input-wrap">
+                            <textarea id="aiPromptInput" rows="3" placeholder="Ex: Poços a 9 km de quilombos, interseções ANM × assentamentos, subestação mais próxima..."></textarea>
+                            <div class="ai-btn-row">
+                                <button id="btnAiAsk" class="btn-ai-ask">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l2.4 7.4L22 12l-7.6 2.6L12 22l-2.4-7.4L2 12l7.6-2.6z"/></svg>
+                                    Analisar e Filtrar Mapa
+                                </button>
+                                <button id="btnAiClear" class="btn-ai-clear" title="Limpar resposta e filtros da IA">Limpar</button>
+                            </div>
+                        </div>
+
+                        <div id="aiStatus" class="ai-status hidden">
+                            <div class="ai-spinner"></div>
+                            <span id="aiStatusText">Analisando bases territoriais com Gemini...</span>
+                        </div>
+
+                        <div id="aiResponseBox" class="ai-response-box hidden">
+                            <div class="ai-response-header">
+                                <span>Resposta da IA</span>
+                                <span id="aiModelTag" class="ai-model-tag"></span>
+                            </div>
+                            <div id="aiResponseText" class="ai-response-text"></div>
+                            <div id="aiAppliedTags" class="ai-applied-tags"></div>
+                            <button id="btnAiDownloadCsv" class="btn-ai-csv hidden">Baixar CSV do resultado</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ========================================================
+             CONTROLES FLUTUANTES DO MAPA (Dashboard + Enquadramento + Zoom)
+             ======================================================== -->
+        <div class="map-floating-controls" id="mapControls">
+            <button class="ctrl-btn active" id="btnToggleDashboard" title="Mostrar / Ocultar Dashboard Analítico">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+            </button>
+            <div class="ctrl-sep"></div>
+            <button class="ctrl-btn" id="btnFitPiaui" title="Enquadrar todo o Estado do Piauí">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+            <button class="ctrl-btn" id="btnFitSgb" title="Focar na Poligonal do Levantamento SGB">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg>
+            </button>
+            <div class="ctrl-sep"></div>
+            <button class="ctrl-btn" id="btnZoomIn" title="Aproximar (Zoom até 21 + digital até 24)">+</button>
+            <button class="ctrl-btn" id="btnZoomOut" title="Afastar">−</button>
+        </div>
+
+        <!-- Seletor de Mapa Base (Google Satélite e Mapa Branco) -->
+        <div class="basemap-dock" id="basemapDock">
+            <button class="basemap-card active" data-basemap="white" title="Mapa Branco limpo (Positron Light)">
+                <span class="bm-thumb bm-white"></span>
+                <span class="bm-label">Mapa Branco</span>
+            </button>
+            <button class="basemap-card" data-basemap="satellite" title="Google Satélite (zoom nativo 21 / digital 24)">
+                <span class="bm-thumb bm-sat"></span>
+                <span class="bm-label">Google Satélite</span>
+            </button>
+        </div>
+
+        <!-- ========================================================
+             PAINEL DIREITO: DASHBOARD ANALÍTICO INTERATIVO
+             ======================================================== -->
+        <aside id="dashboardPanel" class="dashboard-drawer open">
+            <div class="dash-header">
+                <div>
+                    <h3>Painel Analítico Territorial</h3>
+                    <p id="dashScopeLabel">Recorte completo · 47 municípios (44 PI / 3 CE)</p>
+                </div>
+                <button id="btnCloseDashboard" class="dash-close-btn" title="Ocultar dashboard">&times;</button>
+            </div>
+
+            <!-- KPIs Dinâmicos -->
+            <div class="kpi-grid">
+                <div class="kpi-card kpi-blue">
+                    <span class="kpi-label">Processos ANM</span>
+                    <strong class="kpi-value" id="kpiProcessos">651</strong>
+                    <span class="kpi-sub" id="kpiProcessosSub">480 na poligonal SGB</span>
+                </div>
+                <div class="kpi-card kpi-teal" title="Soma da área dos processos ANM filtrados que incide dentro da Poligonal SGB (25.884,56 km²)">
+                    <span class="kpi-label">Área Onerada (Pol. SGB)</span>
+                    <strong class="kpi-value" id="kpiAreaOnerada">6.258 km²</strong>
+                    <span class="kpi-sub" id="kpiAreaSub">24,2% de 25.885 km²</span>
+                </div>
+                <div class="kpi-card kpi-amber">
+                    <span class="kpi-label">CFEM (Processos)</span>
+                    <strong class="kpi-value" id="kpiCfem">R$ 1,63 M</strong>
+                    <span class="kpi-sub" id="kpiCfemSub">48 processos c/ recolh.</span>
+                </div>
+                <div class="kpi-card kpi-purple">
+                    <span class="kpi-label">Ocorrências / Sítios</span>
+                    <strong class="kpi-value" id="kpiOcSitios">165 / 199</strong>
+                    <span class="kpi-sub" id="kpiOcSitiosSub">SGB · IPHAN</span>
+                </div>
+            </div>
+
+            <!-- Abas do Dashboard -->
+            <div class="dash-tabs">
+                <button class="dash-tab active" data-dashtab="mineracao">Mineração</button>
+                <button class="dash-tab" data-dashtab="restricoes">Restrições</button>
+                <button class="dash-tab" data-dashtab="infra">Infra/Hídrico</button>
+                <button class="dash-tab" data-dashtab="socio">Socioecon.</button>
+            </div>
+
+            <!-- Conteúdo Rolável das Abas -->
+            <div class="dash-body">
+                <!-- TAB 1: MINERAÇÃO -->
+                <div class="dash-pane active" id="dashtab-mineracao">
+                    <div class="chart-card">
+                        <div class="chart-title">
+                            <span>Processos ANM por Fase</span>
+                            <button class="chart-info-btn" type="button" data-info="Distribuição dos processos minerários da ANM (SIGMINE) segundo a fase processual atual dentro do filtro selecionado." title="Sobre este gráfico">i</button>
+                        </div>
+                        <div class="chart-wrap" style="height:210px"><canvas id="chartAnmFase"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title">
+                            <span>Principais Substâncias — ANM vs. Ocorrências SGB</span>
+                            <button class="chart-info-btn" type="button" data-info="Compara a quantidade de processos minerários da ANM por substância requerida com os pontos de ocorrências minerais cadastrados pelo SGB (Piauí)." title="Sobre este gráfico">i</button>
+                        </div>
+                        <div class="chart-wrap" style="height:210px"><canvas id="chartSubstancias"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title">
+                            <span>Top 8 Municípios por Processos ANM</span>
+                            <button class="chart-info-btn" type="button" data-info="Municípios com maior concentração de processos minerários da ANM. Processos que cruzam mais de um município são contabilizados no município de maior interseção." title="Sobre este gráfico">i</button>
+                        </div>
+                        <div class="chart-wrap" style="height:190px"><canvas id="chartTopMunAnm"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: RESTRIÇÕES & SOBREPOSIÇÕES -->
+                <div class="dash-pane" id="dashtab-restricoes">
+                    <div class="chart-card">
+                        <div class="chart-title">
+                            <span>Sobreposição de Processos ANM por Restrição</span>
+                            <button class="chart-info-btn" type="button" data-info="Quantidade de processos ANM que interceptam cada camada restritiva. Atenção: um mesmo processo pode tocar mais de uma restrição ao mesmo tempo, portanto as barras não devem ser somadas." title="Sobre este gráfico">i</button>
+                        </div>
+                        <div class="chart-wrap" style="height:220px"><canvas id="chartSobreposicoes"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title">
+                            <span>Áreas de Restrição Territorial (km² — Mun. PI vs. Poligonal)</span>
+                            <button class="chart-info-btn" type="button" data-info="Área total (km²) das camadas ambientais e fundiárias considerando os 44 municípios do Piauí versus a porção inserida dentro da Poligonal SGB (geometrias dissolvidas, sem dupla contagem)." title="Sobre este gráfico">i</button>
+                        </div>
+                        <div class="chart-wrap" style="height:210px"><canvas id="chartAreasRestr"></canvas></div>
+                    </div>
+                    <div class="info-callout">
+                        <strong>Relação ANM × Patrimônio e Meio Ambiente:</strong> Dos <strong id="calloutTotalAnm">651</strong> processos filtrados, <strong id="calloutOvAlguma">561</strong> apresentam sobreposição com pelo menos uma camada restritiva (APPs, Assentamentos, UCs, ZAs, Quilombolas ou Sítios Arqueológicos IPHAN).
+                    </div>
+                </div>
+
+                <!-- TAB 3: INFRAESTRUTURA & HÍDRICO -->
+                <div class="dash-pane" id="dashtab-infra">
+                    <div class="mini-kpi-strip">
+                        <div class="mini-kpi"><span>Rodovias</span><strong id="mkRodovias">1.894 km</strong></div>
+                        <div class="mini-kpi"><span>Poços SIAGAS</span><strong id="mkPocos">10.563</strong></div>
+                        <div class="mini-kpi"><span>Outorgas SEMARH</span><strong id="mkOutorgas">674</strong></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title">
+                            <span>Malha Rodoviária por Pavimentação (km)</span>
+                            <button class="chart-info-btn" type="button" data-info="Extensão em km das rodovias federais (DNIT) e estaduais (DER-PI) por tipo de superfície. Ao filtrar por município, mostra apenas os trechos dentro do município selecionado." title="Sobre este gráfico">i</button>
+                        </div>
+                        <div class="chart-wrap" style="height:185px"><canvas id="chartRodovias"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title">
+                            <span>Recursos Hídricos e Infraestrutura Energética</span>
+                            <button class="chart-info-btn" type="button" data-info="Contagem de estruturas hídricas (outorgas, massas d'água, açudes, barragens) e energéticas (subestações e usinas solares). Atualiza dinamicamente ao selecionar um município." title="Sobre este gráfico">i</button>
+                        </div>
+                        <div class="chart-wrap" style="height:210px"><canvas id="chartInfraHidrico"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: SOCIOECONÔMICO (44 MUN PI) -->
+                <div class="dash-pane" id="dashtab-socio">
+                    <div class="socio-selector-row">
+                        <label for="dashSocioMetric">Indicador no Ranking:</label>
+                        <select id="dashSocioMetric">
+                            <option value="pib">PIB 2023 (Mil R$)</option>
+                            <option value="pop">População 2022 (hab.)</option>
+                            <option value="idhm">IDHM 2010</option>
+                            <option value="ideb">IDEB 2025 (EM Estadual)</option>
+                            <option value="cfem">CFEM 2022–2026 (R$)</option>
+                        </select>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title">
+                            <span id="chartSocioTitle">Top 10 Municípios — PIB 2023 (Mil R$)</span>
+                            <button class="chart-info-btn" type="button" data-info="Ranking dos 10 principais municípios do Piauí na área de estudo conforme o indicador socioeconômico escolhido acima (IBGE, INEP, PNUD e ANM)." title="Sobre este gráfico">i</button>
+                        </div>
+                        <div class="chart-wrap" style="height:230px"><canvas id="chartSocioRank"></canvas></div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title">
+                            <span>Relação: PIB (R$ Mi) × Processos ANM (44 Mun. PI)</span>
+                            <button class="chart-info-btn" type="button" data-info="Gráfico de dispersão cruzando o PIB municipal (2023, em R$ milhões) com a quantidade de processos minerários da ANM em cada município do Piauí." title="Sobre este gráfico">i</button>
+                        </div>
+                        <div class="chart-wrap" style="height:200px"><canvas id="chartSocioScatter"></canvas></div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- MapLibre GL JS + Turf.js -->
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js"></script>
+    <script src="js/config.js?v=20261202_2"></script>
+    <script src="js/dashboard.js?v=20261202_2"></script>
+    <script src="js/spatial_tools.js?v=20261202_2"></script>
+    <script src="js/ai.js?v=20261202_2"></script>
+    <script src="js/app.js?v=20261202_2"></script>
+</body>
+</html>
